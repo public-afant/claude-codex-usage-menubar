@@ -172,8 +172,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Data Fetch
 
-    private func fetchAndUpdate() {
+    private func resetState() {
+        vm.fiveHour        = nil
+        vm.sevenDay        = nil
+        vm.sevenDayOpus    = nil
+        vm.claudeAvailable = false
+        vm.codexPrimary    = nil
+        vm.codexSecondary  = nil
+        vm.codexAvailable  = false
+        vm.state           = .loading
+        barView.bars       = []
+        barView.hasError   = false
+        barView.isLoading  = true
+        settingsWindowController?.updateClaudeConnected(false)
+        settingsWindowController?.updateCodexConnected(false)
+    }
+
+    private func fetchAndUpdate(reset: Bool = false) {
         Task { @MainActor in
+            if reset { resetState() }
             barView.isLoading = true
             barView.hasError  = false
             vm.claudeEnabled = AppPreferences.claudeEnabled
@@ -251,7 +268,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Actions
 
-    private func refresh() { fetchAndUpdate() }
+    private func refresh() { fetchAndUpdate(reset: true) }
 
     private func openSettings() {
         popover.performClose(nil)
