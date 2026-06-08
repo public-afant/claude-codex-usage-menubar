@@ -22,12 +22,10 @@ struct UsageBlock: Codable {
 struct UsageResponse: Codable {
     let fiveHour:    UsageBlock?
     let sevenDay:    UsageBlock?
-    let sevenDayOpus: UsageBlock?
 
     enum CodingKeys: String, CodingKey {
         case fiveHour     = "five_hour"
         case sevenDay     = "seven_day"
-        case sevenDayOpus = "seven_day_omelette"
     }
 }
 
@@ -36,12 +34,18 @@ struct UsageResponse: Codable {
 struct UsageInfo {
     let percentage: Int
     let resetsAt:   Date?
+    let windowSeconds: Int?
+
+    init(percentage: Int, resetsAt: Date?, windowSeconds: Int? = nil) {
+        self.percentage = percentage
+        self.resetsAt = resetsAt
+        self.windowSeconds = windowSeconds
+    }
 }
 
 struct UsageData {
     let fiveHour:    UsageInfo?
     let sevenDay:    UsageInfo?
-    let sevenDayOpus: UsageInfo?
 }
 
 // MARK: - Codex API Response
@@ -105,10 +109,6 @@ struct AppPreferences {
     static var claudeSevenDayEnabled: Bool {
         get { UserDefaults.standard.object(forKey: "pref_claude_7d") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "pref_claude_7d") }
-    }
-    static var claudeOpusEnabled: Bool {
-        get { UserDefaults.standard.object(forKey: "pref_claude_opus") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "pref_claude_opus") }
     }
 
     // MARK: Codex bar toggles

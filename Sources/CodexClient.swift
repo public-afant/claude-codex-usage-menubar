@@ -44,11 +44,13 @@ final class CodexClient {
         return CodexUsageData(
             primary: rl?.primaryWindow.map {
                 UsageInfo(percentage: max(0, min(100, $0.usedPercent)),
-                          resetsAt: Date(timeIntervalSince1970: TimeInterval($0.resetAt)))
+                          resetsAt: Date(timeIntervalSince1970: TimeInterval($0.resetAt)),
+                          windowSeconds: $0.limitWindowSeconds)
             } ?? nil,
             secondary: rl?.secondaryWindow.map {
                 UsageInfo(percentage: max(0, min(100, $0.usedPercent)),
-                          resetsAt: Date(timeIntervalSince1970: TimeInterval($0.resetAt)))
+                          resetsAt: Date(timeIntervalSince1970: TimeInterval($0.resetAt)),
+                          windowSeconds: $0.limitWindowSeconds)
             } ?? nil
         )
     }

@@ -25,7 +25,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         fetchAndUpdate()
 
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            self?.fetchAndUpdate()
+            Task { @MainActor in self?.fetchAndUpdate() }
         }
 
         setupCodexFileWatcher()
@@ -81,7 +81,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if AppPreferences.claudeEnabled {
             if AppPreferences.claudeFiveHourEnabled { n += 1 }
             if AppPreferences.claudeSevenDayEnabled { n += 1 }
-            if AppPreferences.claudeOpusEnabled     { n += 1 }
         }
         if AppPreferences.codexEnabled {
             if AppPreferences.codexPrimaryEnabled   { n += 1 }
@@ -131,7 +130,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupSettings() {
         settingsWindowController = SettingsWindowController()
         settingsWindowController?.configure(
-            onClaudeConnect:    { [weak self] in self?.openClaudeLogin() },
+            onClaudeConnect:    { [weak self] in Task { @MainActor in self?.openClaudeLogin() } },
             onClaudeDisconnect: { [weak self] in self?.disconnectClaude() },
             onCodexDisconnect:  { [weak self] in self?.disconnectCodex() },
             onChange: { [weak self] in
@@ -175,7 +174,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func resetState() {
         vm.fiveHour        = nil
         vm.sevenDay        = nil
-        vm.sevenDayOpus    = nil
         vm.claudeAvailable = false
         vm.codexPrimary    = nil
         vm.codexSecondary  = nil
@@ -205,20 +203,18 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             let (usage, codex) = await (claudeFetch, codexFetch)
 
             let claudeHasData = usage != nil &&
-                (usage?.fiveHour != nil || usage?.sevenDay != nil || usage?.sevenDayOpus != nil)
+                (usage?.fiveHour != nil || usage?.sevenDay != nil)
 
             if AppPreferences.claudeEnabled {
                 if claudeHasData, let usage {
                     vm.fiveHour        = usage.fiveHour
                     vm.sevenDay        = usage.sevenDay
-                    vm.sevenDayOpus    = usage.sevenDayOpus
                     vm.lastUpdate      = Date()
                     vm.claudeAvailable = true
                     settingsWindowController?.updateClaudeConnected(true)
                 } else {
                     vm.fiveHour        = nil
                     vm.sevenDay        = nil
-                    vm.sevenDayOpus    = nil
                     vm.claudeAvailable = false
                 }
             } else {
@@ -250,9 +246,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             if AppPreferences.claudeSevenDayEnabled {
                 bars.append(.init(label: "WEK", pct: claude?.sevenDay?.percentage))
             }
-            if AppPreferences.claudeOpusEnabled {
-                bars.append(.init(label: "OPS", pct: claude?.sevenDayOpus?.percentage))
-            }
         }
         if AppPreferences.codexEnabled {
             if AppPreferences.codexPrimaryEnabled {
@@ -277,6 +270,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    @MainActor
     private func openClaudeLogin() {
         settingsWindowController?.window?.orderOut(nil)
         if claudeLoginWindow == nil {
@@ -296,7 +290,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             vm.state              = .noToken
             vm.fiveHour           = nil
             vm.sevenDay           = nil
-            vm.sevenDayOpus       = nil
             vm.claudeAvailable    = false
             vm.claudeEnabled      = false
             AppPreferences.claudeEnabled = false

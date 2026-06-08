@@ -1,6 +1,7 @@
 import AppKit
 import WebKit
 
+@MainActor
 final class LoginWindowController: NSWindowController {
 
     private let webViewProvider: () -> WKWebView

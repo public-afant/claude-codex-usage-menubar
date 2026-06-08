@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ServiceManagement
 
 // MARK: - ViewModel
 
@@ -18,10 +19,6 @@ final class SettingsViewModel: ObservableObject {
     @Published var claudeSevenDayEnabled: Bool = AppPreferences.claudeSevenDayEnabled {
         didSet { AppPreferences.claudeSevenDayEnabled = claudeSevenDayEnabled; onChange?() }
     }
-    @Published var claudeOpusEnabled: Bool = AppPreferences.claudeOpusEnabled {
-        didSet { AppPreferences.claudeOpusEnabled = claudeOpusEnabled; onChange?() }
-    }
-
     @Published var codexPrimaryEnabled: Bool = AppPreferences.codexPrimaryEnabled {
         didSet { AppPreferences.codexPrimaryEnabled = codexPrimaryEnabled; onChange?() }
     }
@@ -38,6 +35,17 @@ final class SettingsViewModel: ObservableObject {
 
     @Published var claudeConnected = false
     @Published var codexConnected  = false
+
+    @Published var launchAtLogin: Bool = (SMAppService.mainApp.status == .enabled) {
+        didSet {
+            do {
+                if launchAtLogin { try SMAppService.mainApp.register() }
+                else             { try SMAppService.mainApp.unregister() }
+            } catch {
+                launchAtLogin = (SMAppService.mainApp.status == .enabled)
+            }
+        }
+    }
 
     var onChange:           (() -> Void)?
     var onClaudeConnect:    (() -> Void)?
@@ -67,6 +75,8 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                generalSection
+                Divider()
                 claudeSection
                 Divider()
                 codexSection
@@ -76,10 +86,26 @@ struct SettingsView: View {
         .onAppear { vm.refreshCodexStatus() }
     }
 
+    // MARK: - General
+
+    private var generalSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Image(systemName: "gearshape").foregroundColor(.secondary)
+                Text("일반").font(.system(size: 13, weight: .semibold))
+            }
+            Toggle("로그인 시 자동 실행", isOn: $vm.launchAtLogin)
+                .toggleStyle(.switch)
+                .font(.system(size: 12))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+
     // MARK: - Claude
 
     private var claudeSection: some View {
-        ServiceSection(title: "Claude", accentColor: .orange, enabled: $vm.claudeEnabled, connected: vm.claudeConnected) {
+        ServiceSection(title: "Claude / Claude Code", accentColor: .orange, enabled: $vm.claudeEnabled, connected: vm.claudeConnected) {
             connectionRow(
                 connected: vm.claudeConnected,
                 connectedLabel: "claude.ai 연결됨",
@@ -87,6 +113,10 @@ struct SettingsView: View {
                 connectAction:    { vm.onClaudeConnect?() },
                 disconnectAction: { vm.onClaudeDisconnect?() }
             )
+
+            Text("Claude와 Claude Code는 같은 플랜 한도를 공유합니다.")
+                .font(.system(size: 11))
+                .foregroundColor(.secondary)
 
             Divider().padding(.vertical, 6)
 
@@ -100,9 +130,8 @@ struct SettingsView: View {
             Divider().padding(.vertical, 6)
 
             barToggles(items: [
-                ("5시간 제한",           $vm.claudeFiveHourEnabled),
-                ("주간 · 전체 모델",     $vm.claudeSevenDayEnabled),
-                ("주간 · Claude Design", $vm.claudeOpusEnabled),
+                ("5시간 한도", $vm.claudeFiveHourEnabled),
+                ("주간 한도",  $vm.claudeSevenDayEnabled),
             ])
             .disabled(!vm.claudeEnabled)
             .opacity(vm.claudeEnabled ? 1 : 0.4)
@@ -142,8 +171,8 @@ struct SettingsView: View {
             Divider().padding(.vertical, 6)
 
             barToggles(items: [
-                ("5시간 제한", $vm.codexPrimaryEnabled),
-                ("주간 제한",  $vm.codexSecondaryEnabled),
+                ("주요 한도", $vm.codexPrimaryEnabled),
+                ("보조 한도", $vm.codexSecondaryEnabled),
             ])
             .disabled(!vm.codexEnabled)
             .opacity(vm.codexEnabled ? 1 : 0.4)

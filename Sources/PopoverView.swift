@@ -70,19 +70,15 @@ struct PopoverView: View {
 
         VStack(alignment: .leading, spacing: 0) {
             if claudeConnected {
-                sectionLabel("Claude", color: .orange)
+                sectionLabel("Claude / Claude Code", color: .orange)
                 VStack(alignment: .leading, spacing: 14) {
                     if AppPreferences.claudeFiveHourEnabled {
-                        usageRow(label: "5시간 제한",
+                        usageRow(label: "5시간 한도",
                                  info: vm.fiveHour ?? UsageInfo(percentage: 0, resetsAt: nil))
                     }
                     if AppPreferences.claudeSevenDayEnabled {
-                        usageRow(label: "주간 · 전체 모델",
+                        usageRow(label: "주간 한도",
                                  info: vm.sevenDay ?? UsageInfo(percentage: 0, resetsAt: nil))
-                    }
-                    if AppPreferences.claudeOpusEnabled {
-                        usageRow(label: "주간 · Claude Design",
-                                 info: vm.sevenDayOpus ?? UsageInfo(percentage: 0, resetsAt: nil))
                     }
                 }
                 .padding(.bottom, showDivider ? 14 : 0)
@@ -94,13 +90,15 @@ struct PopoverView: View {
                 sectionLabel("Codex", color: .blue)
                 VStack(alignment: .leading, spacing: 14) {
                     if AppPreferences.codexPrimaryEnabled {
-                        usageRow(label: "5시간 제한",
-                                 info: vm.codexPrimary ?? UsageInfo(percentage: 0, resetsAt: nil),
+                        let info = vm.codexPrimary ?? UsageInfo(percentage: 0, resetsAt: nil)
+                        usageRow(label: codexWindowLabel(info, fallback: "주요 한도"),
+                                 info: info,
                                  accentColor: Color(AppPreferences.codexBarColor))
                     }
                     if AppPreferences.codexSecondaryEnabled {
-                        usageRow(label: "주간 제한",
-                                 info: vm.codexSecondary ?? UsageInfo(percentage: 0, resetsAt: nil),
+                        let info = vm.codexSecondary ?? UsageInfo(percentage: 0, resetsAt: nil)
+                        usageRow(label: codexWindowLabel(info, fallback: "보조 한도"),
+                                 info: info,
                                  accentColor: Color(AppPreferences.codexBarColor))
                     }
                 }
@@ -195,5 +193,20 @@ struct PopoverView: View {
         let m = (diff % 3600) / 60
         if h > 0 { return "\(h)시간 \(m)분 후" }
         return "\(m)분 후"
+    }
+
+    private func codexWindowLabel(_ info: UsageInfo, fallback: String) -> String {
+        guard let seconds = info.windowSeconds, seconds > 0 else { return fallback }
+        return "\(formatWindow(seconds)) 한도"
+    }
+
+    private func formatWindow(_ seconds: Int) -> String {
+        let days = seconds / 86_400
+        if days >= 7, days % 7 == 0 { return "\(days / 7)주" }
+        if days > 0 { return "\(days)일" }
+        let hours = seconds / 3_600
+        if hours > 0 { return "\(hours)시간" }
+        let minutes = max(1, seconds / 60)
+        return "\(minutes)분"
     }
 }

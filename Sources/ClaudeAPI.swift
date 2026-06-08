@@ -172,8 +172,7 @@ final class ClaudeWebClient: NSObject, WKNavigationDelegate, WKScriptMessageHand
         if let decoded = try? JSONDecoder().decode(UsageResponse.self, from: data) {
             pendingFetch?.resume(returning: UsageData(
                 fiveHour:     decoded.fiveHour.flatMap(Self.parseBlock),
-                sevenDay:     decoded.sevenDay.flatMap(Self.parseBlock),
-                sevenDayOpus: decoded.sevenDayOpus.flatMap(Self.parseBlock)
+                sevenDay:     decoded.sevenDay.flatMap(Self.parseBlock)
             ))
         } else {
             pendingFetch?.resume(returning: nil)

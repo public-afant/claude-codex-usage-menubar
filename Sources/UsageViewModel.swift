@@ -9,7 +9,6 @@ class UsageViewModel: ObservableObject {
     @Published var state: State = .loading
     @Published var fiveHour: UsageInfo?
     @Published var sevenDay: UsageInfo?
-    @Published var sevenDayOpus: UsageInfo?
     @Published var lastUpdate: Date?
 
     @Published var claudeAvailable = false
