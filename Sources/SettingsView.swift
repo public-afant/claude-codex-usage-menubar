@@ -47,6 +47,14 @@ final class SettingsViewModel: ObservableObject {
         }
     }
 
+    @Published var automaticUpdateChecks: Bool = AppPreferences.automaticUpdateChecks {
+        didSet { AppPreferences.automaticUpdateChecks = automaticUpdateChecks }
+    }
+
+    @Published var isCheckingForUpdates = false
+    @Published var updateStatusText = "현재 버전 \(UpdateChecker.shared.currentVersion)"
+    @Published var latestUpdateInfo: UpdateInfo?
+
     var onChange:           (() -> Void)?
     var onClaudeConnect:    (() -> Void)?
     var onClaudeDisconnect: (() -> Void)?
@@ -54,6 +62,35 @@ final class SettingsViewModel: ObservableObject {
 
     func refreshCodexStatus() {
         codexConnected = CodexClient.shared.isConnected
+    }
+
+    @MainActor
+    func checkForUpdates() {
+        guard !isCheckingForUpdates else { return }
+        isCheckingForUpdates = true
+        updateStatusText = "업데이트 확인 중..."
+        latestUpdateInfo = nil
+
+        Task { @MainActor in
+            do {
+                let info = try await UpdateChecker.shared.check()
+                AppPreferences.lastUpdateCheckAt = Date()
+                latestUpdateInfo = info.isNewer ? info : nil
+                updateStatusText = info.isNewer
+                    ? "새 버전 \(info.latestVersion)을 사용할 수 있습니다."
+                    : "최신 버전입니다. (\(info.currentVersion))"
+            } catch {
+                updateStatusText = "업데이트 확인 실패"
+                latestUpdateInfo = nil
+            }
+            isCheckingForUpdates = false
+        }
+    }
+
+    @MainActor
+    func openLatestRelease() {
+        guard let latestUpdateInfo else { return }
+        UpdateChecker.shared.openRelease(latestUpdateInfo)
     }
 }
 
@@ -94,9 +131,41 @@ struct SettingsView: View {
                 Image(systemName: "gearshape").foregroundColor(.secondary)
                 Text("일반").font(.system(size: 13, weight: .semibold))
             }
-            Toggle("로그인 시 자동 실행", isOn: $vm.launchAtLogin)
+            VStack(alignment: .leading, spacing: 3) {
+                Toggle("Mac 재부팅 후 자동 실행", isOn: $vm.launchAtLogin)
+                    .toggleStyle(.switch)
+                    .font(.system(size: 12))
+                Text("Mac을 재부팅하거나 다시 로그인하면 메뉴바 앱을 자동으로 시작합니다.")
+                    .font(.system(size: 10))
+                    .foregroundColor(.secondary)
+            }
+
+            Toggle("자동 업데이트 확인", isOn: $vm.automaticUpdateChecks)
                 .toggleStyle(.switch)
                 .font(.system(size: 12))
+
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("업데이트")
+                        .font(.system(size: 12))
+                    Text(vm.updateStatusText)
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+                if vm.isCheckingForUpdates {
+                    ProgressView()
+                        .controlSize(.small)
+                } else if vm.latestUpdateInfo != nil {
+                    Button("릴리즈 열기") { vm.openLatestRelease() }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.small)
+                }
+                Button("확인") { vm.checkForUpdates() }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(vm.isCheckingForUpdates)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

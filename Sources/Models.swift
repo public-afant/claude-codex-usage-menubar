@@ -100,6 +100,18 @@ struct AppPreferences {
         set { UserDefaults.standard.set(newValue, forKey: "pref_codex_enabled") }
     }
 
+    // MARK: Updates
+
+    static var automaticUpdateChecks: Bool {
+        get { UserDefaults.standard.object(forKey: "pref_auto_update_checks") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "pref_auto_update_checks") }
+    }
+
+    static var lastUpdateCheckAt: Date? {
+        get { UserDefaults.standard.object(forKey: "pref_last_update_check_at") as? Date }
+        set { UserDefaults.standard.set(newValue, forKey: "pref_last_update_check_at") }
+    }
+
     // MARK: Claude bar toggles
 
     static var claudeFiveHourEnabled: Bool {

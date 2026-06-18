@@ -23,6 +23,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setupWebClient()
         setupSettings()
         fetchAndUpdate()
+        checkForUpdatesIfNeeded()
 
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.fetchAndUpdate() }
@@ -138,6 +139,43 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.fetchAndUpdate()
             }
         )
+    }
+
+    // MARK: - Updates
+
+    private func checkForUpdatesIfNeeded() {
+        guard AppPreferences.automaticUpdateChecks else { return }
+        if let last = AppPreferences.lastUpdateCheckAt,
+           Date().timeIntervalSince(last) < 24 * 60 * 60 {
+            return
+        }
+
+        Task { @MainActor in
+            do {
+                let info = try await UpdateChecker.shared.check()
+                AppPreferences.lastUpdateCheckAt = Date()
+                guard info.isNewer else { return }
+                showUpdateAlert(info)
+            } catch {
+                AppPreferences.lastUpdateCheckAt = Date()
+            }
+        }
+    }
+
+    @MainActor
+    private func showUpdateAlert(_ info: UpdateInfo) {
+        let alert = NSAlert()
+        alert.messageText = "새 버전 \(info.latestVersion)을 사용할 수 있습니다."
+        alert.informativeText = "현재 버전은 \(info.currentVersion)입니다. GitHub Releases에서 업데이트 파일을 받을 수 있습니다."
+        alert.addButton(withTitle: "릴리즈 열기")
+        alert.addButton(withTitle: "나중에")
+
+        if #available(macOS 14, *) { NSApp.activate() }
+        else { NSApp.activate(ignoringOtherApps: true) }
+
+        if alert.runModal() == .alertFirstButtonReturn {
+            UpdateChecker.shared.openRelease(info)
+        }
     }
 
     // MARK: - Popover
